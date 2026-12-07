@@ -22,12 +22,13 @@ final class Runtime {
     }
     public static function ready(): bool { return self::$ready; }
     public static function profile(): string { return self::$profile; }
-    /** Only the separately reviewed 1.8 builds share these adapters and migrations. */
+    /** Reviewed builds that still require the legacy Extensions bridge. */
     public static function is_reviewed_180(): bool {
-        return in_array( self::$profile, array( 'vendor-original-1.8.0', 'vendor-original-1.8.1-beta2' ), true );
+        return in_array( self::$profile, array( 'vendor-original-1.8.0', 'vendor-original-1.8.1-beta2', 'vendor-original-1.9.0' ), true );
     }
+    public static function is_reviewed_190(): bool { return 'vendor-original-1.9.0' === self::$profile; }
     public static function is_180_version(): bool {
-        return defined( 'GETMCP_VERSION' ) && in_array( GETMCP_VERSION, array( '1.8.0', '1.8.1-beta2' ), true );
+        return defined( 'GETMCP_VERSION' ) && in_array( GETMCP_VERSION, array( '1.8.0', '1.8.1-beta2', '1.9.0' ), true );
     }
     public static function server_enabled( $server ): bool {
 		if ( self::is_reviewed_180() && $server instanceof \GetMCP\Core\Server && \GetMCP\Gateway\McpGateway::is_gateway( $server ) ) { return true; }
@@ -70,6 +71,7 @@ final class Runtime {
 		$classes = is_array( $exclusive ) ? $exclusive : array_merge( $manifest['classes'], $manifest['classes_by_profile'][$selected] ?? array() );
         return array( 'profile' => $selected, 'errors' => $selected ? array() : array_slice( $best, 0, 20 ), 'classes' => $classes );
     }
+    /** @wp-test feature=compat.190 scenario=reviewed-loader */
     public static function boot(): void {
         add_action( 'admin_menu', array( self::class, 'menu' ), 40 );
         add_action( 'rest_api_init', array( self::class, 'routes' ), 30 );
@@ -97,6 +99,12 @@ final class Runtime {
         self::$ready = true;
         if ( ! defined( 'GETMCP_EXTENSIONS_READY' ) ) { define( 'GETMCP_EXTENSIONS_READY', true ); }
         if ( ! $native ) { \GetMCP\Gateway\FeatureModule::register(); }
+        // Keep the 1.9 account gateway's own discovery, filtering and work limits.
+        // Only add individually verified legacy personal-provider candidates.
+        if ( self::is_reviewed_190() ) {
+            add_filter( 'getmcp_gateway_servers', static fn( $servers ) => GatewayPersonal180::members( $servers, false ), 100 );
+			add_filter( 'getmcp_gateway_tools', array( AccountBridge190::class, 'publish' ), 10 );
+        }
         MarketingModule::boot();
         add_action( 'rest_api_init', array( PublicGateway180::class, 'routes' ), 40 );
         ConnectionScreens::boot();
@@ -109,11 +117,11 @@ final class Runtime {
         add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ), 100 );
         add_action( 'wp_enqueue_scripts', array( self::class, 'assets' ), 100 );
         add_filter( 'rest_pre_dispatch', array( self::class, 'rest_guard' ), -100, 3 );
-        add_filter( 'getmcp_gateway_servers', static fn( $servers ) => array_values( array_filter( $servers, array( self::class, 'server_enabled' ) ) ), PHP_INT_MAX );
+        add_filter( 'getmcp_gateway_servers', static fn( $servers ) => array_values( array_filter( $servers, static fn( $server ) => self::server_enabled( $server ) && ( ! self::is_reviewed_190() || AccountBridge190::native_member( $server ) ) ) ), PHP_INT_MAX );
     }
     public static function status(): array {
         $effective = array(); foreach ( array_keys( self::DEFAULTS ) as $feature ) { $effective[$feature] = self::enabled( $feature ); }
-        return self::settings() + array( 'effective_features' => $effective, 'native_features' => self::native_features(), 'ready' => self::$ready, 'profile' => self::$profile, 'compatibility_errors' => self::$errors, 'upstream_integrated' => 'integrated-handoff-1.6.0' === self::$profile, 'php_minimum' => '8.2' );
+        return self::settings() + array( 'effective_features' => $effective, 'native_features' => self::native_features(), 'native_alternatives' => self::is_reviewed_190(), 'ready' => self::$ready, 'profile' => self::$profile, 'compatibility_errors' => self::$errors, 'upstream_integrated' => 'integrated-handoff-1.6.0' === self::$profile, 'php_minimum' => '8.2' );
     }
     public static function save( array $data ) {
         global $wpdb;

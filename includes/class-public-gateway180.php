@@ -68,8 +68,9 @@ final class PublicGateway180 {
 		return false;
 	}
 	/** Only an already-authorized gateway may make the public read request. */
+	/** @wp-test feature=compat.190 scenario=public-gateway-isolation */
 	public static function inject( array $request, $server, $tool, bool $delegated ): ?array {
-		if ( ! $delegated || ! \GetMCP\Gateway\Delegation::active() ) { return null; }
+		if ( ! $delegated || ( ! \GetMCP\Gateway\Delegation::active() && ! self::native_account_delegation( $server ) ) ) { return null; }
 		$settings = AuthenticationSettings::object( $server->settings ?? null );
 		if ( ! array_key_exists( 'getmcp_extensions_public_upstream', $settings ) ) { return null; }
 		$origin = self::allowed_origin( $server );
@@ -77,5 +78,16 @@ final class PublicGateway180 {
 		// Incoming and custom credential headers must never cross the gateway boundary.
 		$request['headers'] = array( 'Accept' => 'application/json, */*' ); unset( $request['body'] );
 		return $request;
+	}
+	/** Core 1.9 delegates its account Gateway without the legacy marker. */
+	private static function native_account_delegation( $server ): bool {
+		$gateway = \GetMCP\Gateway\McpGateway::class;
+		if ( ! Runtime::is_reviewed_190() || ! $gateway::is_enabled() || 'oauth' !== $gateway::auth_type() ) { return false; }
+		$row = \GetMCP\Auth\McpAuth::current_token_row();
+		$user = (int) ( $row->user_id ?? 0 );
+		$client = $row->client_server_id ?? null;
+		if ( $user < 1 || ! get_userdata( $user ) || ! user_can( $user, 'read' ) || ( ! is_int( $client ) && ! is_string( $client ) ) || ! ctype_digit( (string) $client ) || ! in_array( (int) $client, array( 0, $gateway::SERVER_ID ), true ) || ! is_string( $row->resource ?? null ) || \GetMCP\Auth\OAuthProvider::canonicalize_resource( $row->resource ) !== \GetMCP\Auth\OAuthProvider::canonicalize_resource( $gateway::resource() ) ) { return false; }
+		if ( 'selected' === $gateway::mode() && ! in_array( (int) $server->id, $gateway::selected_server_ids(), true ) ) { return false; }
+		return self::permits( $server, $user );
 	}
 }

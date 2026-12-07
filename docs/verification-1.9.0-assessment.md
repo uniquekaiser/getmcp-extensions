@@ -1,0 +1,26 @@
+# GetMCP 1.9.0 native-feature assessment
+
+Reviewed the complete [GetMCP changelog](https://getmcp.com/changelog/), from 1.0.0 through 1.9.0, against the Extensions source and the installed 1.9.0 WordPress build. This assessment concerns Extensions only. An exact build fingerprint is a compatibility gate, not a guarantee about every server, provider or hosting environment.
+
+| Core release | Relevant native changes | Extensions disposition |
+| --- | --- | --- |
+| 1.9.0 | Caller access, per-caller and shared work limits, caller placeholders, gateway discovery and hide rules, request signing, remote OAuth refresh, tool descriptions, logs and security hardening. | Use core's account gateway router and discovery, with a guarded bridge for eligible legacy remote and captured delegated members. Preserve work limits for legacy endpoints, reject incompatible personal-token/signature combinations, and keep personal health redaction. Native caller identity remains authoritative. |
+| 1.8.0 | Project gateways, remote MCP, WordPress sign-in and allowed users, configuration import/conversion, per-user upstream OAuth, WordPress Abilities, and credential/SSRF hardening. | Prefer native server features for new configurations. Native access-management tools replace duplicate Extensions entries in discovery; old names remain scoped aliases. Existing legacy project gateways, remote connections and personal REST grants are not interchangeable and are retained. |
+| 1.7.0 | File connector, server launch kit, add-on management, branding, remote management/OpenAPI, private-network policy and PHP 8.2 floor. | No corresponding legacy Extensions implementation can be removed solely from these changes. Keep the independent admin screens, safety checks and the declared PHP floor. |
+| 1.6.0 | Account gateway, database connector, Quick Connect, WordPress templates and OAuth discovery fixes. | Route the account gateway through its native handler on 1.9. Existing add-on gateway permissions remain separate from native project-gateway permissions. |
+| 1.5.0 | Mailbox connector, safe defaults and mailbox pagination. | The Extensions provider and gateway features do not replace this connector. Preserve native connector execution and disabled-write defaults. |
+| 1.4.0 | Standalone app, AI management, server transfer, OAuth client administration and connection variables. | The WordPress add-on retains its narrowly scoped legacy management and provider tools. Standalone support is not claimed. |
+| 1.3.0 | Response pruning, PII redaction, MCP protocol updates, connection variables and import fixes. | Preserve native response/protocol behavior while retaining stricter provider-specific health privacy and per-user grants. |
+| 1.2.0 | Native chat, provider setup, chat access, discovery and CORS updates. | No duplicate Extensions implementation identified. |
+| 1.1.0 | OpenAPI, Swagger and Postman import with parameter review. | Prefer native API import for new API tools. Extensions' remote-MCP configuration importer remains available for legacy records. |
+| 1.0.0 | Server builder, tool/resource/prompt primitives, authentication, rate limits and logging. | Native primitives remain the execution base; Extensions supplies only the reviewed bridges and provider-specific additions. |
+
+## Migration boundaries
+
+Native project gateways enforce each WordPress member's allowlist; legacy project gateways grant delegated access through the gateway. Native project gateways also reject remote MCP members and some credential-passthrough configurations, and their resource URI format differs. Identical current member lists do not make these policies or future behavior identical. Existing legacy records therefore are **not automatically converted**, and switching off a legacy module does not migrate its records. Review the member types, users, tool names, resources, prompts and client URLs before manually rebuilding a gateway with native options.
+
+Native per-user remote-MCP OAuth is not the same as Extensions' per-user REST-provider grants, selected Page tokens, public read-only upstream policy or health-specific restrictions. Keep those grants and credentials until an equivalent provider path has been verified. New independent native project gateways and remote MCP servers can be created in GetMCP Servers.
+
+## Verification boundaries
+
+Local 1.9 tests use synthetic WordPress records, OAuth rows and intercepted or owned fixture HTTP. They cover the reviewed loader and changed-file refusal, native account discovery with legacy remote and captured delegation, publication revocation, isolation of inconsistent local rows attached to legacy remotes, per-user provider isolation, Google Health execution and log privacy, connection imports and catalogue OAuth, explicit public-read credential stripping, revoked grants, access-tool aliases, legacy exports and private duplicates, caller and shared work limits, signed-request refusals, caller placeholders and synthetic broker token rotation. These checks do not by themselves establish live provider consent, all connector behavior, every resource/prompt/remote limit combination, or every supported WordPress/PHP/database pair. The machine-readable scenarios record remaining Studio and real-provider gaps.

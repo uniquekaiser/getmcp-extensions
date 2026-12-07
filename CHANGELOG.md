@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 - 2026-12-07
+
+- [COMPAT] Support the reviewed GetMCP 1.9.0 build while continuing to block unreviewed builds.
+- [DEPRECATE] Prefer native access-management tools for new clients while keeping the earlier tool names available to existing clients.
+- [IMPROVE] Use native account-gateway discovery and recommend native project gateways and remote connections for new configurations. Existing connections retain their current access rules and credentials.
+- [FIX] Preserve authorized legacy remote, personal-provider and public read-only access through the native account gateway, including discovery, resources and prompts.
+- [FIX] Apply per-caller and shared work limits to legacy gateways and renew expired broker grants through the current refresh interface.
+- [FIX] Keep legacy connection exports recognizable without exposing stored credentials, query strings or site-specific grants.
+- [FIX] Duplicate legacy connections as private drafts without copying credentials, URL query secrets, gateway members or user grants.
+- [SECURITY] Refuse requests when required signing credentials are missing or personal-provider authentication conflicts with signing.
+- [SECURITY] Reject attempts to change a legacy endpoint's identity or WordPress sign-in to an incompatible type.
+- [SECURITY] Keep local tool, resource and prompt rows attached to legacy remotes out of the native account gateway.
+- [DEV] Add isolated compatibility, signing, privacy and work-limit checks.
+
 ## 1.6.1 - 2026-11-13
 - [COMPAT] Support the reviewed GetMCP 1.8.1-beta2 build while continuing to block unreviewed builds.
 - [SECURITY] Preserve credential redaction, connector plan limits and DNS-pinned remote requests on the reviewed beta.

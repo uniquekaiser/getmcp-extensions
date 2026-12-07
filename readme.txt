@@ -5,7 +5,7 @@ Requires at least: 6.2
 Tested up to: 7.1.3
 Requires PHP: 8.2
 Requires Plugins: getmcp
-Stable tag: 1.6.1
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,8 @@ Personal MCP connections, project gateways and explicit user access. Developed b
 Developed by [Synergetic Dev](https://synergetic.dev/).
 
 Add native OAuth user restrictions, remote Streamable HTTP connections, project gateways, configuration import previews and encrypted custom headers. Each user can connect their own upstream accounts. Optional modules preserve stored configuration when disabled.
+
+On GetMCP 1.9, use the native server editor for new project gateways and remote MCP connections. Existing Extensions connections retain their access rules and credentials; review them before moving to native options.
 
 Public GitHub release updates appear in the WordPress dashboard without a client token. Install the versioned release ZIP once to bootstrap updates; development checkouts do not self-update.
 
@@ -41,13 +43,29 @@ No. Its persistent endpoint guard blocks affected endpoints until a compatible r
 
 == Changelog ==
 
+= 1.7.0 =
+
+* [COMPAT] Support the reviewed GetMCP 1.9.0 build while continuing to block unreviewed builds.
+* [DEPRECATE] Prefer native access-management tools for new clients while keeping the earlier tool names available to existing clients.
+* [IMPROVE] Use native account-gateway discovery and recommend native project gateways and remote connections for new configurations. Existing connections retain their current access rules and credentials.
+* [FIX] Preserve authorized legacy remote, personal-provider and public read-only access through the native account gateway, including discovery, resources and prompts.
+* [FIX] Apply per-caller and shared work limits to legacy gateways and renew expired broker grants through the current refresh interface.
+* [FIX] Keep legacy connection exports recognizable without exposing stored credentials, query strings or site-specific grants.
+* [FIX] Duplicate legacy connections as private drafts without copying credentials, URL query secrets, gateway members or user grants.
+* [SECURITY] Refuse requests when required signing credentials are missing or personal-provider authentication conflicts with signing.
+* [SECURITY] Reject attempts to change a legacy endpoint's identity or WordPress sign-in to an incompatible type.
+* [SECURITY] Keep local tool, resource and prompt rows attached to legacy remotes out of the native account gateway.
+* [DEV] Add isolated compatibility, signing, privacy and work-limit checks.
+
 = 1.6.1 =
+
 * [COMPAT] Support the reviewed GetMCP 1.8.1-beta2 build while continuing to block unreviewed builds.
 * [SECURITY] Preserve credential redaction, connector plan limits and DNS-pinned remote requests on the reviewed beta.
 * [FIX] Correct the compatibility notice navigation arrow.
 * [DEV] Add upgrade, endpoint-guard and cross-version compatibility checks.
 
 = 1.6.0 =
+
 * [NEW] Connect individual Oura accounts on GetMCP 1.8 using personal OAuth grants.
 * [NEW] Allow explicitly configured public, read-only upstreams through existing authorized project and account gateways without forwarding gateway credentials.
 * [SECURITY] Keep Oura health responses out of shared caches, replay records, and third-party protocol filters; protect single-use refresh tokens against uncertain retries.

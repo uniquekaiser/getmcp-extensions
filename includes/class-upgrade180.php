@@ -15,11 +15,21 @@ final class Upgrade180 {
 		'\\GetMCP\\Api\\ServersController' => array( 'compat/versions/1.8.1-beta2/includes/api/class-servers-controller.php', '467949de9d6e06e3d3130e502546553a6469376c3769e4e451042229bd215246' ),
 		'\\GetMCP\\Execution\\ToolExecutor' => array( 'compat/versions/1.8.1-beta2/includes/execution/class-tool-executor.php', '0e19203bd58832a61aca21499d7a18316832b7e37f275db88de4e350b871180d' ),
 	);
+    private const ADAPTERS_190 = array(
+		'\\GetMCP\\Core\\ServerManager' => array( 'compat/versions/1.9.0/includes/core/class-server-manager.php', '0e9a7af5f7b7ed86a12e01fb8d8869d7dd0cfd3ee54d5c0e430f9cca5113bd24' ),
+		'\\GetMCP\\Protocol\\JsonRpcRouter' => array( 'compat/versions/1.9.0/includes/protocol/class-json-rpc-router.php', 'b72e1f2858cd258166fd3530a3a3814e5b9acd1c53a0e12a826a6da754117eb8' ),
+        '\\GetMCP\\Execution\\ToolExecutor' => array( 'compat/versions/1.9.0/includes/execution/class-tool-executor.php', '414b595017ffed63e43139df4977caac10970b1128f8b300c9d8997a577c7426' ),
+		'\\GetMCP\\Protocol\\ToolsCallHandler' => array( 'compat/versions/1.9.0/includes/protocol/class-tools-call-handler.php', '89eb5d62e186777278170faa3f858c58a7fcac1a22c99d8b91a919c303d1e6a9' ),
+		'\\GetMCP\\Api\\ServersController' => array( 'compat/versions/1.9.0/includes/api/class-servers-controller.php', '6f78413458e7bb51b2577dacf096e21e72fb8a84ce431dd8bef39f6f71118b52' ),
+		'\\GetMCP\\Builtin\\BuiltinTools' => array( 'compat/versions/1.9.0/includes/builtin/class-builtin-tools.php', '66705b495e0efff40757288245f88116b3bff9a90070e0ac4efb77f37c493841' ),
+		'\\GetMCP\\Gateway\\FeatureHandler' => array( 'compat/versions/1.9.0/includes/gateway/class-feature-handler.php', '36f05d5afdb8b994aa0c5580ec4780e6ab56712388acc1a23a5691a5ac4fb1d2' ),
+    );
 
 	private static function adapters( ?string $profile = null ): array {
 		$profile = $profile ?? Runtime::profile();
 		if ( 'vendor-original-1.8.0' === $profile ) { return self::ADAPTERS_180; }
 		if ( 'vendor-original-1.8.1-beta2' === $profile ) { return array_replace( self::ADAPTERS_180, self::ADAPTERS_181_BETA ); }
+        if ( 'vendor-original-1.9.0' === $profile ) { return self::ADAPTERS_190; }
 		return array();
 	}
     /** @wp-test feature=upgrade.180 scenario=preview-refusal */
@@ -141,17 +151,18 @@ final class Upgrade180 {
     /** @wp-test feature=compat.beta181 scenario=unreviewed-refusal */
     public static function reviewed_core_files(): bool {
         if ( ! defined( 'GETMCP_PATH' ) || ! Runtime::is_180_version() ) { return false; }
-		if ( '1.8.1-beta2' === GETMCP_VERSION ) {
+        if ( in_array( GETMCP_VERSION, array( '1.8.1-beta2', '1.9.0' ), true ) ) {
 			// Never migrate an unreviewed beta or run with a rejected adapter. The
 			// activation path may call this before Runtime::boot has run.
-			if ( Runtime::is_reviewed_180() ) {
-				if ( ! Runtime::ready() || 'vendor-original-1.8.1-beta2' !== Runtime::profile() ) { return false; }
+            $expected_profile = '1.9.0' === GETMCP_VERSION ? 'vendor-original-1.9.0' : 'vendor-original-1.8.1-beta2';
+            if ( Runtime::is_reviewed_180() ) {
+                if ( ! Runtime::ready() || $expected_profile !== Runtime::profile() ) { return false; }
 			} else {
 				$check = Runtime::inspect( GETMCP_PATH );
-				if ( 'vendor-original-1.8.1-beta2' !== $check['profile'] || ! self::reviewed_adapter_files( $check['classes'], $check['profile'] ) ) { return false; }
+                if ( $expected_profile !== $check['profile'] || ! self::reviewed_adapter_files( $check['classes'], $check['profile'] ) ) { return false; }
 			}
 		}
-        $manifest_file = GETMCP_EXTENSIONS_PATH . ( '1.8.1-beta2' === GETMCP_VERSION ? 'compatibility-1.8.1-beta2-migration.json' : 'compatibility-1.8-migration.json' );
+        $manifest_file = GETMCP_EXTENSIONS_PATH . ( '1.9.0' === GETMCP_VERSION ? 'compatibility-1.9.0-migration.json' : ( '1.8.1-beta2' === GETMCP_VERSION ? 'compatibility-1.8.1-beta2-migration.json' : 'compatibility-1.8-migration.json' ) );
         $manifest = is_file( $manifest_file ) ? json_decode( file_get_contents( $manifest_file ), true ) : null;
         if ( ! is_array( $manifest ) || count( $manifest ) !== 14 ) { return false; }
         foreach ( $manifest as $file => $expected ) {
@@ -187,6 +198,7 @@ final class Upgrade180 {
 		if ( Runtime::is_reviewed_180() && ! self::reviewed_adapter( '\\GetMCP\\Protocol\\ToolsCallHandler' ) ) { return false; }
 		if ( Runtime::is_reviewed_180() && ! self::reviewed_adapter( '\\GetMCP\\Api\\ServersController' ) ) { return false; }
 		if ( Runtime::is_reviewed_180() && ! self::reviewed_adapter( '\\GetMCP\\Builtin\\BuiltinTools' ) ) { return false; }
+        if ( Runtime::is_reviewed_190() && ! self::reviewed_adapter( '\\GetMCP\\Gateway\\FeatureHandler' ) ) { return false; }
         return true;
     }
 

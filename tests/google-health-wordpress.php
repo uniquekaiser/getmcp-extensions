@@ -132,7 +132,7 @@ try {
     $handler = new GetMCP\Protocol\ToolsCallHandler( $server, null ); $r = $handler->handle( 'tools/call', array( 'name' => 'google_health_nutrition', 'arguments' => array() ) ); $assert( empty( $r['isError'] ), 'real_protocol_handler_read' );
     $log_rows = $wpdb->get_results( $wpdb->prepare( "SELECT arguments,response_data,replay_data FROM {$wpdb->prefix}getmcp_call_logs WHERE server_id=%d", $server->id ), ARRAY_A );
     $logs = wp_json_encode( $log_rows );
-    $native_privacy = '1.8.0' === GETMCP_VERSION && ! empty( $log_rows );
+    $native_privacy = ! empty( $log_rows );
     foreach ( $log_rows as $log_row ) { $native_privacy = $native_privacy && null === $log_row['arguments'] && null === $log_row['response_data'] && null === $log_row['replay_data']; }
     $assert( '[]' !== $logs && ( $native_privacy || str_contains( $logs, 'Health payload omitted' ) ) && ! str_contains( $logs, 'countSum' ) && ! str_contains( $logs, 'fixture-health-' ) && ! str_contains( $logs, 'nutritionLog' ), 'database_logs_do_not_retain_health_payload' );
     wp_set_current_user( 1 );

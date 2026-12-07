@@ -28,7 +28,8 @@ try{
  try{UpstreamOAuth::complete(['state'=>$query['state'],'code'=>'fixture-code'],(int)$other->ID);$denied=false;}catch(Throwable $e){$denied=true;}
  $assert($denied,'wrong user callback refused');
  $return=UpstreamOAuth::complete(['state'=>$query['state'],'code'=>'fixture-code'],(int)$admin->ID);
- $assert(str_contains($return,'page=getmcp-my-connections'),'returns to admin portal');
+ $page=GetMCPExtensions\LegacyBridge::is_180()?'getmcp-extensions-my-connections':'getmcp-my-connections';
+ $assert(str_contains($return,'page='.$page),'returns to admin portal');
  $assert(UpstreamConnections::get($server->id,(int)$admin->ID)!==null&&UpstreamConnections::get($server->id,(int)$other->ID)===null,'per-user token isolation');
  try{UpstreamOAuth::complete(['state'=>$query['state'],'code'=>'fixture-code'],(int)$admin->ID);$replay=false;}catch(Throwable $e){$replay=true;}
  $assert($replay,'callback replay refused');

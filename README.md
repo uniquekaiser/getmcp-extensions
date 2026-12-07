@@ -21,6 +21,7 @@ A standalone WordPress add-on for personal MCP connections, project gateways and
 - Editable authentication fields and encrypted custom headers. Blank saved-secret fields preserve existing values.
 - Personal marketing connections, private Instagram Page selection, provider discovery and readiness checks.
 - Optional modules that can be retired individually as matching functionality becomes available.
+- On GetMCP 1.9, use native Servers for new project gateways and remote MCP connections. Existing Extensions connections retain their access rules and credentials until individually reviewed.
 - Public GitHub updates in the normal WordPress dashboard, without a client token.
 
 Command-only server configurations are flagged for a reviewed native port. Import never runs commands, installs runtimes or creates a companion service. Automatic remote OAuth depends on provider metadata and client-registration support; some providers still require an application registration.

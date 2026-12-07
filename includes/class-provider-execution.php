@@ -4,6 +4,7 @@ namespace GetMCPExtensions;
 use GetMCP\Remote\RemoteException;
 
 final class ProviderExecution {
+    /** @wp-test feature=compat.190 scenario=broker-refresh */
     public static function context( $server, bool $test = false ): array {
         $live = ( new \GetMCP\Core\ServerManager() )->get( $server->id );
         if ( ! $live || 'active' !== $live->status ) { throw new RemoteException( 'The provider server is unavailable.', -32003 ); }
@@ -19,13 +20,25 @@ final class ProviderExecution {
         $expiry = strtotime( ( $row->upstream_expires_at ?? '' ) . ' UTC' );
         $token = \GetMCP\Utils\Encryption::decrypt_strict( $row->upstream_access_token );
         if ( $expiry < time() + 30 ) {
-            $token = \GetMCP\Auth\OAuthProvider::refresh_upstream_token( $row, $live );
+  if ( method_exists( '\\GetMCP\\Auth\\OAuthProvider', 'refresh_upstream' ) ) {
+   $refreshed = \GetMCP\Auth\OAuthProvider::refresh_upstream( $row, $live );
+   $token = is_array( $refreshed ) && is_string( $refreshed['access_token'] ?? null ) ? $refreshed['access_token'] : '';
+  } elseif ( method_exists( '\\GetMCP\\Auth\\OAuthProvider', 'refresh_upstream_token' ) ) {
+   $token = \GetMCP\Auth\OAuthProvider::refresh_upstream_token( $row, $live );
+  } else { $token = ''; }
             if ( '' === $token ) { throw new RemoteException( 'Provider authentication expired. Reconnect.', -32001 ); }
         }
         return array( 'identity' => 'broker:' . (int) $row->id, 'token' => $token, 'server' => $live );
     }
+    /** @wp-test feature=compat.190 scenario=signing-refusal */
     public static function inject( array $request, $server, $tool, array $arguments, bool $test ): ?array {
         if ( ! $server ) { return null; }
+        // In 1.9 an OAuth broker with an empty signing override otherwise
+        // falls back to its bearer token and sends the request unsigned.
+        $has_test_credentials = $test && ! empty( $server->test_auth_type ) && 'none' !== $server->test_auth_type && ! empty( $server->test_auth_credentials );
+        if ( Runtime::is_reviewed_190() && 'signature' === ( $server->outbound_auth_type ?? '' ) && empty( $server->outbound_auth_credentials ) && ! $has_test_credentials ) {
+            throw new RemoteException( 'Request signing is configured without credentials. Review the outbound authentication settings.', -32003 );
+        }
         $settings = AuthenticationSettings::object( $server->settings );
         $slug = $tool->slug ?: $tool->name;
         $page = 'page' === ( $settings['provider_token_sources'][$slug] ?? '' ) || in_array( $slug, array( 'get_conversations', 'get_conversation_messages', 'send_dm' ), true );
@@ -40,6 +53,11 @@ final class ProviderExecution {
         $row = \GetMCP\Auth\McpAuth::current_token_row();
         // Existing broker User-token and operator/test paths remain unchanged for ordinary tools.
         if ( ! $page && ( $test || (int) ( $row->user_id ?? 0 ) < 1 ) ) { return null; }
+ // A personal bearer grant cannot replace core's mandatory request signature.
+ // Refuse the conflicting configuration instead of sending it unsigned.
+ if ( Runtime::is_reviewed_190() && 'signature' === ( $server->outbound_auth_type ?? '' ) ) {
+  throw new RemoteException( 'Personal provider access cannot be combined with request signing. Review the outbound authentication settings.', -32003 );
+ }
         $c = self::context( $server, $test );
         if ( $page ) {
             $asset = PageTokens::present( $c['server'], $c['identity'], $c['token'] );

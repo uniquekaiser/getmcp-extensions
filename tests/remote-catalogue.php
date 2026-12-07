@@ -4,7 +4,7 @@ if ( ! defined('GETMCP_TELEGRAM_TESTING') || ! GETMCP_TELEGRAM_TESTING || wp_get
 use GetMCPExtensions\RemoteCatalogue as Catalogue;
 use GetMCP\Core\{ServerManager,ToolManager};
 use GetMCP\Gateway\FeatureManager;
-use GetMCP\Auth\FirstPartyOAuth;
+use GetMCPExtensions\LegacyBridge as FirstPartyOAuth;
 $passed=0;$assert=static function($ok,$label)use(&$passed){if(!$ok)throw new RuntimeException($label);$passed++;};
 $admin=get_user_by('login','fixture-admin');$other=get_user_by('login','fixture-other');
 $req=static function($route){return rest_do_request(new WP_REST_Request('GET','/getmcp/v1/'.$route));};
@@ -16,8 +16,13 @@ wp_set_current_user($admin->ID);$response=$req('remote-catalogue');$d=$response-
 wp_enqueue_script('getmcp-admin','https://example.invalid/stale.js',[],'stale',true);
 GetMCPExtensions\Runtime::assets();$main=wp_scripts()->registered['getmcp-admin'];
 $bundle=GETMCP_EXTENSIONS_PATH.'compat/versions/1.7.0/build/index.js';
-$assert($main->src===GETMCP_EXTENSIONS_URL.'compat/versions/1.7.0/build/index.js','current adapter source');
-$assert($main->ver===substr(hash_file('sha256',$bundle),0,16),'current adapter content version');
+if (GetMCPExtensions\Runtime::is_reviewed_180()) {
+ $assert($main->src==='https://example.invalid/stale.js','native admin source is not replaced');
+ $assert($main->ver==='stale','native admin version is not replaced');
+} else {
+ $assert($main->src===GETMCP_EXTENSIONS_URL.'compat/versions/1.7.0/build/index.js','current adapter source');
+ $assert($main->ver===substr(hash_file('sha256',$bundle),0,16),'current adapter content version');
+}
 $assert($response->get_status()===200&&$d['total']===274,'catalogue count');$assert(count($d['items'])===12&&$d['has_more'],'bounded page');
 $assert(count(Catalogue::search('notion')['items'])>=1,'catalogue search');$assert(Catalogue::search('', 'Database')['total']>0,'category search');
 $assert(Catalogue::get('unknown')===null&&$req('remote-catalogue/unknown')->get_status()===404,'unknown ID refusal');
@@ -34,7 +39,7 @@ $sm=new ServerManager();$remote=null;$gateway=null;
 try{
  $draft=Catalogue::draft(Catalogue::get('notion'));$draft['name']='Fixture catalogue remote';
  $remote=FeatureManager::run('save',$draft);$row=$sm->get($remote['id']);
- $assert($row->server_kind==='remote-mcp'&&$row->status==='active','saved active remote record');
+ $assert(GetMCPExtensions\LegacyBridge::kind($row)==='remote-mcp'&&$row->status==='active','saved active remote record');
  $assert((new ToolManager())->get_by_server($row->id)['total']===0,'no native tools created');
  $assert(FirstPartyOAuth::can_user_access($admin->ID,$row),'creator can sign in immediately');
  $assert(!FirstPartyOAuth::can_user_access($other->ID,$row),'other users not automatically allowed');

@@ -1,0 +1,16 @@
+{
+  "getmcp.php": "85a472a4d39b06392c6de491a76ca3c34c0733494b1cc39e844c0e03b76ea84c",
+  "includes/class-get-mcp.php": "53ce58fe3cce6672ddeb774cce825228ded0f21c5d859db449455fa359e8d18b",
+  "includes/core/class-server.php": "160d64a9778bf46f279c5b384eda7b9f1dbc281cbb9d954b92cefb8573d9e2a6",
+  "includes/core/class-server-manager.php": "7713136fd0663e0314cb1fc56492374df52c214baee78786cc29fd4ed0b688c4",
+  "includes/auth/class-server-user-access.php": "2d16188ef2bd19c2c58187bf9b5011e59222876d6133fb437444920ae51f0f82",
+  "includes/auth/class-mcp-auth.php": "72c54f3fe8a61cc834743b1594ada4db2ebbf4cd2331fa30286f16a1cb47cf43",
+  "includes/auth/class-first-party-oauth.php": "e992d3ef1c7fdc8f6c4ea4f8a7784e137a450097319b3f1d08ec9c0c262fbede",
+  "includes/auth/class-oauth-provider.php": "6198d995ff2b1e488c7edf3c385f513ea3baa9ae0434d59eca3755b439f5d91a",
+  "includes/auth/class-oauth-proxy.php": "bbcf591c888ecdccbe5947cc441e34c4c3ff151670024dadb77693160dd8a9dd",
+  "includes/database/class-schema.php": "a882d7807973ec478ca4b7d3f7a09529da786b7a4a6cc2bd4ecc681cd5b8acc5",
+  "includes/database/class-migrator.php": "883d6651c14efc27e79df0f13ce958bf628200ef83d61e567f8c770479b026db",
+  "includes/transport/class-streamable-http.php": "390103fcd5346c5655d2f030ab5cab18542f5a1b30134cd0f3e159f495325f1b",
+  "includes/gateway/class-mcp-gateway.php": "6444e476d4496920997ab9089157c8a949fff029c98241ead03d9614156ec998",
+  "includes/gateway/class-bundle.php": "b89c3cc990e594b5466682410684bc6347e0a4beaa35d4823b02f1bfef4211fd"
+}
